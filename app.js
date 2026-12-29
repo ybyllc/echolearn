@@ -239,7 +239,7 @@ function home() {
 function commonReason() {
   const tally = {};
   for (const x of Object.values(S.marks))
-    if (x.reason && [2, 3].includes(x.v)) tally[x.reason] = (tally[x.reason] || 0) + 1;
+    if (x.reason && (x.diagnosed || [2, 3].includes(x.v))) tally[x.reason] = (tally[x.reason] || 0) + 1;
   return Object.keys(tally).sort((a, b) => tally[b] - tally[a])[0];
 }
 const modes = [

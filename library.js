@@ -313,6 +313,11 @@ function items() {
           : Object.keys(S.notes).filter((k) => S.notes[k]);
     if (category === '听力盲区')
       rs = [...new Set([...rs, ...S.cards.filter((c) => c.type === category).flatMap((c) => c.refs)])];
+    if (category === '听力盲区') {
+      const matches = rs.filter(r => [mat(split(r)[0]).title,from(r).en,from(r).zh,S.marks[r]?.reason].join(' ').toLowerCase().includes(q));
+      $('#items').innerHTML = blindGroups(matches) || empty('暂无匹配的听力盲区');
+      return;
+    }
     xs = rs
       .filter((r) =>
         [from(r).en, from(r).zh, S.notes[r], S.marks[r]?.reason].join(' ').toLowerCase().includes(q),
@@ -616,7 +621,7 @@ function report() {
         period,
       )}</select></div>`,
     ) +
-    `<div class="stats">${blocks.map(([k, v, t]) => `<section class="panel"><span class="muted">${k}</span><h1>${v}</h1><small>${t}</small></section>`).join('')}</div>
+    `${diagnosisReport(es)}<div class="stats">${blocks.map(([k, v, t]) => `<section class="panel"><span class="muted">${k}</span><h1>${v}</h1><small>${t}</small></section>`).join('')}</div>
  <section class="panel spaced"><div class="between"><h2>${reportId ? '答题次数' : '有效学习时间'}</h2><b>${reportId ? as.length + ' 次' : Math.floor(sum(series.map((e) => e.seconds)) / 60) + ' 分钟'}</b></div>
  <div class="chart">${series.map((e) => `<i title="${e.date}　${e.count} 次${reportId ? '' : ' · ' + e.seconds + ' 秒'}" style="height:${(100 * (reportId ? e.count : e.seconds)) / max}%"></i>`).join('')}</div><div class="between"><small>${series[0].date}</small><small>今天</small></div>
  <p>独立答对只计首次作答且未使用提示的客观题。横向比较时，尽量选择语速和难度相近的素材。</p></section>
@@ -649,5 +654,5 @@ function report() {
     period = +e.target.value;
     report();
   };
-  actions.reportWeak = () => startQuiz(weak.slice(0, 5), '专项训练');
+  actions.reportWeak = () => trainRefs(weak);
 }

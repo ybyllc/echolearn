@@ -17,6 +17,9 @@ const reasons = [
   '熟词生义',
   '句子结构',
   '背景音干扰',
+  '注意力分散',
+  '拼写失误',
+  '口音不熟悉',
   '字幕可能有误',
   '自评与答题不符',
 ];
@@ -93,6 +96,7 @@ window.addEventListener('resize', () => {
 function stop() {
   runId++;
   clearGuide();
+  audio.flushListening?.();
   audio.pause();
   playing = false;
   paused = false;
@@ -108,6 +112,7 @@ function play(r = currentRef(), speed = rate, range = null, file = '', after = n
   let [a, b] = range || (!file && r === ref() && page === 'study' && ab) ||
     [file ? 0 : l.a, file ? Infinity : l.b];
   audio = new Audio(src);
+  if (!file) measureOriginal(audio,r);
   audio.fullLine = fullLine;
   let n = 0;
   playing = true;
@@ -141,6 +146,7 @@ function play(r = currentRef(), speed = rate, range = null, file = '', after = n
           if (modal.open || document.activeElement.matches('input, textarea') || recording) {
             setContinuous(false);
           } else {
+            audio.flushListening?.(ref(next));
             idx = next;
             if (flow) flow.pos++;
             a = target.a;
@@ -195,7 +201,7 @@ function masked(l, k = keyOf(l)) {
 function picks(n = 5, m = mat()) {
   const marked = (i) => S.marks[ref(i, m.id)],
     score = (l, i) =>
-      (marked(i) ? [0, -45, 24, 40, 12, -99][marked(i).v] : 30) +
+      (marked(i) ? [0, -45, 24, 40, 12, -99][marked(i).v ?? 2] : 30) +
       (l.focus ? 65 : l.key ? 12 : 0) +
       (l.en.split(' ').length >= 6 ? 5 : 0) -
       (S.known.includes(norm(keyOf(l))) ? 20 : 0);
@@ -267,7 +273,7 @@ function mark(v) {
   const r = ref(),
     m = S.marks[r] || {},
     a = +v;
-  S.marks[r] = { ...m, v: a, first: m.first || a, reason: [2, 3].includes(a) ? m.reason : '' };
+  S.marks[r] = { ...m, diagnosed: false, v: a, first: m.first || a, reason: [2, 3].includes(a) ? m.reason : '' };
   if ([2, 3, 4].includes(a)) addCard(r, null, null, a === 4 ? '表达' : '听力盲区', false);
   if (flow) flow.answers[idx] = a;
   event('mark', { r, v: a, assisted: view !== 'blind' });
@@ -880,7 +886,7 @@ function abEdit() {
 }
 function weakRefs() {
   return Object.entries(S.marks)
-    .filter(([r, x]) => [2, 3].includes(x.v))
+    .filter(([r, x]) => x.diagnosed || [2, 3].includes(x.v))
     .map(([r]) => r);
 }
 function focusRefs(rs) {
@@ -918,13 +924,10 @@ Object.assign(actions, {
     openLine(p.idx, p.view, p.flow, true);
   },
   focus: () => focusRefs(weakRefs()),
-  weak: () =>
-    startQuiz(
-      weakRefs()
-        .filter((r) => S.marks[r].reason === commonReason())
-        .slice(0, 5),
-      '专项训练',
-    ),
+  weak: () => {
+    const reason = commonReason();
+    trainRefs(weakRefs().filter(r => S.marks[r].reason === reason),reason);
+  },
   practice: () => {
     openLine(picks(1)[0]);
     if (mat().src) $('#rec')?.scrollIntoView({ behavior: 'smooth' });
@@ -1159,7 +1162,8 @@ function startQuiz(rs, title, origin = null, cards = []) {
       card = cards[i],
       k = card?.k || keyOf(l);
     const meaning = card ? card.meaning : l.meaning;
-    let type = title === '整句听写' ? 'full' : origin && l.choices ? 'choice' : 'gap';
+    let type = ['整句听写','盲区听写'].includes(title) ? 'full' : origin && l.choices ? 'choice' : 'gap';
+    if (title === '盲区理解' && m.src && (l.choices || l.zh)) type = 'choice';
     if (!l.choices && origin && l.zh) {
       const others = shuffle([...new Set(m.lines.map((s) => s.zh).filter((s) => s && s !== l.zh))]).slice(
         0,
@@ -1174,7 +1178,7 @@ function startQuiz(rs, title, origin = null, cards = []) {
       (card ? (card.skills.listen?.solo || 0) > (card.skills.spell?.solo || 0) : i % 3 === 1)
     )
       type = 'recall';
-    if (!origin && i % 3 === 2 && l.choices && !card) type = 'choice';
+    if (type !== 'full' && !origin && i % 3 === 2 && l.choices && !card) type = 'choice';
     if (type === 'gap' && !l.en.toLowerCase().includes(k.toLowerCase())) type = 'recall';
     const choices = l.choices || [
       l.zh,
@@ -1219,6 +1223,8 @@ function trackHint(n) {
 }
 function autoPlayQuestion() {
   let t = quiz.list[quiz.n];
+  if (quiz.origin?.stage === 'preview' && !t.retry && t.fresh == null)
+    t.fresh = !S.events.some(e => e.r === t.r && ['heard','mark','attempt'].includes(e.t)) && !S.marks[t.r];
   if (t.type !== 'recall' && source(t.r) !== '') play(t.r, 1, null, '', null, 1);
 }
 function question() {
@@ -1250,7 +1256,7 @@ function question() {
  ${t.type === 'gap' ? '<div class="en">' + masked(l, t.k) + '</div>' : t.type === 'recall' ? '<h3>' + esc(t.meaning || l.zh || '根据提示回忆') + '</h3><p>' + esc(l.zh) + '</p>' : !has && t.type === 'full' ? esc(l.zh) : ''}
  ${
    answered
-     ? `<div class="note ${answered.ok ? 'green' : 'orange'}"><b>${answered.ok ? (answered.hint ? '借助提示答对了' : t.retry ? '这次答对了' : '回答正确') : '再留意一下'} · ${answered.grade}</b><p>你的答案　${esc(answered.input || '未作答')}</p><b>${esc(ans)}</b>${q.origin?.stage === 'preview' || listenChoice ? '' : `<div class="en">${esc(l.en)}</div>${esc(l.zh)}<p>${esc(l.listen || l.usage || t.meaning)}</p>`}${answered.due ? '下次复习　' + answered.due : ''}</div>${btn('advance', q.n === q.list.length - 1 ? (q.origin?.stage === 'preview' ? '开始逐句盲听' : '查看结果') : '下一题', 'primary full', 'arrow')}`
+     ? `<div class="note ${answered.ok ? 'green' : 'orange'}"><b>${answered.ok ? (answered.hint ? '借助提示答对了' : t.retry ? '这次答对了' : '回答正确') : '再留意一下'} · ${answered.grade}</b><p>你的答案　${esc(answered.input || '未作答')}</p><b>${esc(ans)}</b>${q.origin?.stage === 'preview' || listenChoice ? '' : `<div class="en">${esc(l.en)}</div>${esc(l.zh)}<p>${esc(l.listen || l.usage || t.meaning)}</p>`}${answered.due ? '下次复习　' + answered.due : ''}</div>${diagnosisPanel(t,answered)}${btn('advance', q.n === q.list.length - 1 ? (q.origin?.stage === 'preview' ? '开始逐句盲听' : '查看结果') : '下一题', 'primary full', 'arrow')}`
      : `
  ${t.type === 'choice' ? t.choices.map((s, i) => btn('choose:' + i, '<kbd>' + 'ABC'[i] + '</kbd>' + esc(s), 'choice')).join('') : '<input id="answer" autocomplete="off" placeholder="输入英文，回车提交" value="' + esc(q.input) + '">'}
  ${
@@ -1315,6 +1321,8 @@ function submit(input) {
     card: c?.id,
     ms,
   };
+  obj.fresh = !!t.fresh;
+  diagnoseAttempt(t,obj);
   q.last = obj;
   q.results.push(obj);
   event('attempt', obj);

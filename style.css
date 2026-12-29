@@ -1733,3 +1733,12 @@ dialog progress {
 
 .featureMenu .morePractice { margin-top: 14px; padding: 12px 0 0; border-top: 1px solid var(--line); }
 .morePractice summary { color: var(--primary); font-size: 14px; cursor: pointer; }
+
+.diagnostic { text-align:left; color:inherit; }
+.diagnostic .between, .diagnostic .row { margin-top:12px; gap:10px; }
+.wordDiff { display:flex; flex-wrap:wrap; gap:8px; align-items:baseline; margin:12px 0; font-size:18px; overflow-wrap:anywhere; }
+.wordEdit { display:inline-grid; background:#ffe1db; color:#942c20; border-radius:7px; padding:3px 7px; }
+.wordEdit small { color:inherit; font-size:12px; }
+.diagnosticStats { margin:18px 0 12px; gap:12px 26px; }
+.diagnosticStats b { font-size:15px; }
+.diagnostic + .stats, .spaced + .stats { margin-top:16px; }
