@@ -92,7 +92,6 @@ window.addEventListener('resize', () => {
 });
 function stop() {
   runId++;
-  if(audio.demo) speechSynthesis.cancel();
   clearGuide();
   audio.pause();
   playing = false;
@@ -108,7 +107,6 @@ function play(r = currentRef(), speed = rate, range = null, file = '', after = n
   const fullLine = page === 'study' && !file && !range && !after && !ab && !recording && r === ref();
   let [a, b] = range || (!file && r === ref() && page === 'study' && ab) ||
     [file ? 0 : l.a, file ? Infinity : l.b];
-  if(src==='speech') return speakDemo(r,speed,after,loops,fullLine,id);
   audio = new Audio(src);
   audio.fullLine = fullLine;
   let n = 0;
@@ -442,7 +440,7 @@ function player(r) {
    repeat,
  )}</select>
  ${page === 'study' ? btn('continuous', '自动连播', 'mini continuous', 'play', 'aria-pressed="' + autoNext + '"') : ''}
- ${page === 'study' && source(r)!=='speech' ? btn('ab', ab ? '清除 A–B' : 'A–B', 'mini', 'repeat') : ''}</div></div>`;
+ ${page === 'study' ? btn('ab', ab ? '清除 A–B' : 'A–B', 'mini', 'repeat') : ''}</div></div>`;
 }
 let blankCount = 3;
 function gaps(l) {

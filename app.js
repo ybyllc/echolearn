@@ -205,7 +205,7 @@ function home() {
     `
  <div class="dashboard">
  <section class="hero ${special ? '' : 'plain'}">${sourceCover(m, special)}
- <div class="copy"><div class="row eyebrow">${icon('wave', 16)} ${current ? '继续学习' : m.src==='speech'?'体验课 · 设备朗读':'今日素材'}</div>
+ <div class="copy"><div class="row eyebrow">${icon('wave', 16)} ${current ? '继续学习' : has?'原声课程':'今日素材'}</div>
  <h2>${esc(m.title)}</h2>
  <div class="meta"><strong>${esc(m.tag || (special ? '购物英语' : '日常英语'))}</strong>${special ? ' ' + esc(m.topic || '选购电子产品') : ''}<span>·</span>${has ? stamp(Math.round(m.duration)) : m.lines.length + ' 句'}</div>
  <div class="row heroBtns">${btn(current ? 'resume' : 'comprehension', current?.quiz ? '继续答题' : current ? '继续学习' : has ? '开始盲听' : '开始学习', 'ink', 'play')}${btn('modes', '学习模式' + icon('down', 15), 'subtle')}</div></div>

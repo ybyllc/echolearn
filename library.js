@@ -60,7 +60,7 @@ function settings() {
     '学习设置',
     `<div class="cols"><label>每日目标（分钟）<input id="goal" type="number" min="1" max="240" value="${S.goal}"></label><label>循环间隔（秒）<input type="number" id="gap" step=".1" value="${gap}"></label></div>
  <label class="row"><input id="dark" type="checkbox" ${S.dark ? 'checked' : ''}>深色模式</label>
- <p>网页体验版 · 数据仅保存在当前浏览器。清除网站数据会移除进度与导入的素材。体验课使用设备英语语音，离线朗读需要本机语音包。AI 和转写请使用 Mac 版。</p>
+ <p>网页体验版 · 数据仅保存在当前浏览器。清除网站数据会移除进度与导入的素材。首次联网缓存完成后可离线播放三集原声。AI 和转写请使用 Mac 版。</p>
  ${btn('applySettings','保存设置','primary full')}`);
 }
 Object.assign(actions, {
