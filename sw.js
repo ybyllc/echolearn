@@ -1,7 +1,7 @@
-const cacheName='echolearn-static-v2';
+const cacheName='echolearn-static-v3';
 const assets=['./','index.html','courses.js','app.js','offline.js','icons.js','study.js','library.js','style.css','icon.svg','store.jpg','coffee.jpg','gas.jpg','lesson1.m4a','lesson2.m4a','lesson3.m4a'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(assets.map(a=>new Request(a,{cache:'reload'})))).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(Promise.all([self.clients.claim(),caches.delete('echolearn-static-v1')])));
+self.addEventListener('activate',e=>e.waitUntil(Promise.all([self.clients.claim(),caches.delete('echolearn-static-v2')])));
 async function serve(req){
  const cache=await caches.open(cacheName);
  const res=await cache.match(req,{ignoreSearch:true});

@@ -217,7 +217,7 @@ function picks(n = 5, m = mat()) {
   return (arr.length ? arr : m.lines.map((l, i) => ({ i }))).slice(0, n).map((x) => x.i);
 }
 function remember() {
-  if (S.pending?.mid === S.current) delete S.pending;
+  if (flow && S.pending?.mid === S.current) delete S.pending;
   S.progress[S.current] = { idx, flow: flow ? structuredClone(flow) : null, view };
   save();
 }
@@ -240,25 +240,9 @@ function setSource(id) {
   S.current = id;
   save();
 }
-actions.comprehension = () => {
-  const m = mat();
-  const max = picks(m.lines.length).length;
-  const presets = [3, 5].filter(n => n <= max);
-  dialog(m.src ? '听力理解' : '阅读理解', `
-    <p>先答题，再逐句核对。错题重试不计入所选题数。</p>
-    <div class="row wrapline">${presets.map(n => btn('mode:' + (n === 3 ? 'quick' : 'standard'), n + ' 题', 'soft')).join('')}</div>
-    <form id="countForm" class="bottom">
-      <label for="questionCount">自定义题数（1–${max}）</label>
-      <div class="row"><input id="questionCount" type="number" inputmode="numeric" required min="1" max="${max}" step="1" value="${Math.min(5,max)}">
-      <button type="submit" class="primary">开始练习</button></div>
-    </form>`);
-  $('#countForm').onsubmit = e => {
-    e.preventDefault();
-    mode('custom', $('#questionCount').valueAsNumber);
-  };
-};
-function mode(a, count) {
-  const list = picks(a === 'custom' ? count : a === 'quick' ? 3 : 5);
+actions.comprehension = () => mode('standard');
+function mode(a) {
+  const list = picks(a === 'quick' ? 3 : 5);
   if (['deep', 'free'].includes(a))
     return openLine(S.progress[S.current]?.idx || 0);
   startQuiz(

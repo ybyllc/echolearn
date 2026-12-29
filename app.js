@@ -166,12 +166,12 @@ function home() {
     n = due().length,
     g = Object.keys(S.marks).filter((r) => [2, 3].includes(S.marks[r].v)),
     top = commonReason();
-  let current = S.pending?.mid === m.id ? { quiz: true } : S.progress[m.id],
+  let current = S.pending?.mid === m.id ? { quiz: true } : S.progress[m.id]?.flow,
     special = !!coverFile(m),
     has = !!m.src;
   const groups = [
     ['理解与精听', [
-      ['head',has ? '听力理解' : '阅读理解','自选题量，先答题再逐句核对','comprehension'],
+      ['head',has ? '听力理解' : '阅读理解','先做 5 题，再逐句核对','comprehension'],
       ['head','重点精听',g.length ? '回听已标记的薄弱句' : '精选 3 句深入练习','focus'],
       ['wave',has ? '全文精听' : '逐句阅读','自由选句、查词和提问','mode:free'],
       ...(has ? [['play','连续听全文','从当前句开始连播','launch:listen']] : []),
@@ -196,6 +196,10 @@ function home() {
       ...(top ? [['bolt','专项训练','针对常见错因再次练习','weak']] : []),
     ]],
   ];
+  const shortcuts = has ? ['focus','launch:blank','single','practice'] : ['focus','launch:blank','output','vocab'];
+  const entries = groups.flatMap(([,items]) => items);
+  const tiles = items => `<div class="featureGrid">${items.map(([ic,t,desc,action]) =>
+    btn(action, `<b>${icon(ic,18)}${t}</b><small>${desc}</small>`, 'featureTile')).join('')}</div>`;
   main.innerHTML =
     title(
       '今日学习',
@@ -208,7 +212,7 @@ function home() {
  <div class="copy"><div class="row eyebrow">${icon('wave', 16)} ${current ? '继续学习' : has?'原声课程':'今日素材'}</div>
  <h2>${esc(m.title)}</h2>
  <div class="meta"><strong>${esc(m.tag || (special ? '购物英语' : '日常英语'))}</strong>${special ? ' ' + esc(m.topic || '选购电子产品') : ''}<span>·</span>${has ? stamp(Math.round(m.duration)) : m.lines.length + ' 句'}</div>
- <div class="row heroBtns">${btn(current ? 'resume' : 'comprehension', current?.quiz ? '继续答题' : current ? '继续学习' : has ? '开始盲听' : '开始学习', 'ink', 'play')}${btn('modes', '学习模式' + icon('down', 15), 'subtle')}</div></div>
+ <div class="row heroBtns">${btn(current ? 'resume' : 'comprehension', current?.quiz ? '继续答题' : current ? '继续学习' : '开始学习', 'ink', 'play')}${btn('mode:free', '全文模式', 'subtle')}</div></div>
  </section>
  <section class="panel goal"><div class="between"><h2>今日目标</h2>${tool('settings', 'edit', '设置目标')}</div>
  <div class="row ringRow"><div class="ring" style="--p:${p}%"><strong>${p}%</strong></div><div><div class="numbers"><b>${mins}</b> / ${S.goal} 分钟</div><span class="muted">${mins >= S.goal ? '今天的目标已完成' : mins ? '还差 ' + (S.goal - mins) + ' 分钟达标' : '今天从一句原声开始'}</span></div></div>
@@ -220,8 +224,12 @@ function home() {
    })
    .join('')}</div>
  </section>
- <div><div class="between heading"><h2>全部学习功能</h2>${btn('guide', '学习建议', 'link')}</div>
- <section class="panel featureMenu">${groups.map(([heading, entries]) => `<section><h3>${heading}</h3><div class="featureGrid">${entries.map(([ic,t,desc,action]) => btn(action, `<b>${icon(ic,18)}${t}</b><small>${desc}</small>`, 'featureTile')).join('')}</div></section>`).join('')}</section></div>
+ <div><div class="between heading"><h2>常用练习</h2>${btn('guide', '学习建议', 'link')}</div>
+ <section class="panel featureMenu">
+ ${tiles(shortcuts.map(action => entries.find(item => item[3] === action)))}
+ <details class="morePractice"><summary>更多练习</summary>
+ ${groups.map(([heading,items]) => `<section><h3>${heading}</h3>${tiles(items.filter(item => !shortcuts.includes(item[3])))}</section>`).join('')}
+ </details></section></div>
  <div><div class="between heading"><h2>间隔复习</h2>${btn('nav:knowledge', '知识库 ' + icon('right', 15), 'link')}</div>
  <section class="panel due"><div class="between"><div><span class="muted">今日待复习</span><div class="numbers"><b>${n}</b> 项</div></div><div class="stack"><i></i><i></i><i>${icon('refresh', 30)}</i></div></div>
  <p>${n ? '每轮最多 5 项，先练最近出错的内容。' : S.cards.length ? '下次复习 · ' + esc(S.cards.map((c) => c.due).sort()[0]) : '练习中收藏的表达和错题会在这里按时提醒你。'}</p>

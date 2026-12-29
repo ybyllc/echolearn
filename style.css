@@ -1730,3 +1730,6 @@ dialog progress {
   .wordInfo { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 6px 2px; }
   .wordInfo small { display: none; }
 }
+
+.featureMenu .morePractice { margin-top: 14px; padding: 12px 0 0; border-top: 1px solid var(--line); }
+.morePractice summary { color: var(--primary); font-size: 14px; cursor: pointer; }
